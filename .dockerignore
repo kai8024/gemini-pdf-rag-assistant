@@ -1,0 +1,10 @@
+.git/
+.venv/
+.env
+.env.*
+uploads/
+chroma_db/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+tests/

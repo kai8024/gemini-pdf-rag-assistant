@@ -16,6 +16,11 @@ def get_engine(request: Request) -> RagEngine:
 Engine = Annotated[RagEngine, Depends(get_engine)]
 
 
+@router.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 @router.post("/upload", status_code=201)
 def upload(file: Annotated[UploadFile, File()], response: Response, engine: Engine) -> UploadResult:
     result = engine.upload(file.file, file.filename or "")
