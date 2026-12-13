@@ -1,0 +1,7 @@
+uploads/
+chroma_db/
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
