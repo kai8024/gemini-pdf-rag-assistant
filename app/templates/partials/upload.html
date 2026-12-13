@@ -1,0 +1,7 @@
+{% if error %}
+<p class="feedback error">{{ error }}</p>
+{% elif result.already_indexed %}
+<p class="feedback success" data-uploaded>«{{ result.document.filename }}» ya está indexado.</p>
+{% else %}
+<p class="feedback success" data-uploaded>«{{ result.document.filename }}» está listo para consultar.</p>
+{% endif %}
