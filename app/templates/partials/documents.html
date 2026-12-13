@@ -1,0 +1,23 @@
+<fieldset class="document-picker">
+    <legend>
+        Documentos indexados
+        {% if documents %}<span class="document-count">{{ documents | length }}</span>{% endif %}
+    </legend>
+    {% if documents %}
+    <label class="document-option">
+        <input type="radio" name="scope" value="" data-label="Todos los documentos" checked>
+        <span>Todos los documentos</span>
+    </label>
+    {% for document in documents %}
+    <label class="document-option">
+        <input type="radio" name="scope" value="{{ document.id }}" data-label="{{ document.filename }}">
+        <span class="min-w-0">
+            <span class="document-name block truncate" title="{{ document.filename }}">{{ document.filename }}</span>
+            <span class="document-meta block">{{ document.page_count }} {{ 'página' if document.page_count == 1 else 'páginas' }}</span>
+        </span>
+    </label>
+    {% endfor %}
+    {% else %}
+    <p class="empty-library">Aún no hay documentos indexados.</p>
+    {% endif %}
+</fieldset>

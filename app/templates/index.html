@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true}'>
+    <title>Gemini PDF · Consulta tus documentos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='app.css').path }}">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
+            integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
+            crossorigin="anonymous" defer></script>
+    <script src="{{ url_for('static', path='app.js').path }}" defer></script>
+</head>
+<body>
+    <header class="site-header flex items-center justify-between gap-4">
+        <a class="brand inline-flex items-center gap-3" href="/">
+            <span class="brand-mark" aria-hidden="true"><span class="paper-icon"></span></span>
+            <span>Gemini <strong>PDF</strong></span>
+        </a>
+        <a class="api-link inline-flex items-center gap-2" href="/docs">
+            Documentación API <span aria-hidden="true">↗</span>
+        </a>
+    </header>
+    <div class="workspace">
+        <aside class="library" aria-labelledby="library-heading">
+            <h2 id="library-heading" class="library-title">Biblioteca</h2>
+            <form id="upload-form" method="post" action="/ui/upload" enctype="multipart/form-data"
+                  hx-post="/ui/upload" hx-encoding="multipart/form-data" hx-target="#upload-message"
+                  hx-indicator="#upload-progress" hx-disabled-elt="find button">
+                <label class="file-picker flex items-center gap-3" for="file">
+                    <span class="picker-icon" aria-hidden="true">↑</span>
+                    <span class="min-w-0">
+                        <span id="file-name" class="picker-label block truncate">Elige un PDF</span>
+                        <span id="file-hint" class="picker-hint block">Hasta 20 MiB</span>
+                    </span>
+                    <input id="file" class="sr-only" type="file" name="file" accept=".pdf,application/pdf"
+                           aria-describedby="file-hint" required>
+                </label>
+                <button class="button button-primary upload-button w-full" type="submit">
+                    Indexar PDF
+                </button>
+                <p id="upload-progress" class="htmx-indicator progress" role="status">
+                    <span class="spinner" aria-hidden="true"></span> Indexando el documento…
+                </p>
+                <div id="upload-message" role="status" aria-live="polite"></div>
+            </form>
+            <div id="documents-list" class="document-list" hx-get="/ui/documents"
+                 hx-trigger="documentsChanged from:body" hx-swap="innerHTML">
+                {% include "partials/documents.html" %}
+            </div>
+        </aside>
+
+        <main class="chat-panel" aria-labelledby="chat-heading">
+            <header class="chat-header flex items-center justify-between flex-wrap gap-2">
+                <h1 id="chat-heading">Chat con tus PDF</h1>
+                <span class="chat-scope"><span aria-hidden="true"></span><span id="scope-label">Todos los documentos</span></span>
+            </header>
+            <div id="chat-feed" class="chat-feed" role="log" aria-live="polite" aria-label="Conversación" tabindex="0">
+                <div class="chat-welcome">
+                    <span class="welcome-icon" aria-hidden="true"><span class="paper-icon"></span></span>
+                    <h2>¿Qué quieres consultar?</h2>
+                    <p>Pregunta por el contenido de tus PDF y abre las páginas citadas desde la respuesta.</p>
+                    <div class="suggestions flex flex-wrap justify-center gap-2">
+                        <button type="button" class="suggestion" data-question="¿Cuáles son las ideas principales?">
+                            Ideas principales <span aria-hidden="true">↗</span>
+                        </button>
+                        <button type="button" class="suggestion" data-question="¿Qué fechas se mencionan en los documentos?">
+                            Fechas mencionadas <span aria-hidden="true">↗</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="composer-area">
+                <p id="chat-progress" class="htmx-indicator progress" role="status">
+                    <span class="spinner" aria-hidden="true"></span> Buscando en tus PDF…
+                </p>
+                <p id="chat-error" class="feedback error" role="alert" hidden></p>
+                <form id="chat-form" class="composer flex items-end gap-2" method="post" action="/ui/chat"
+                      hx-post="/ui/chat" hx-target="#chat-feed" hx-swap="beforeend"
+                      hx-indicator="#chat-progress" hx-disabled-elt="find button">
+                    <input id="document-scope" type="hidden" name="document_id" value="">
+                    <label class="sr-only" for="question">Pregunta</label>
+                    <textarea id="question" name="question" placeholder="Escribe una pregunta sobre tus PDF…"
+                              rows="2" maxlength="2000" required></textarea>
+                    <button class="button button-primary send-button" type="submit">
+                        Enviar <span aria-hidden="true">↑</span>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

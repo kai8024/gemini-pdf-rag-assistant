@@ -2,9 +2,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
-from app.core.config import Settings
+from app.api.ui import router as ui_router
+from app.core.config import PROJECT_ROOT, Settings
 from app.core.errors import ServiceError
 from app.services.rag_engine import RagEngine
 
@@ -21,6 +23,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(title="Gemini PDF RAG Assistant", lifespan=lifespan)
     application.include_router(router)
+    application.include_router(ui_router)
+    application.mount("/static", StaticFiles(directory=PROJECT_ROOT / "app" / "static"), name="static")
 
     @application.exception_handler(ServiceError)
     async def service_error(request: Request, exc: ServiceError) -> JSONResponse:
