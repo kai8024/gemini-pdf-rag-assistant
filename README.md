@@ -30,7 +30,7 @@ flowchart LR
     G --> N
 ```
 
-Cada fragmento conserva el identificador, el nombre del archivo y la posición de la página. Gemini recibe la pregunta y los fragmentos seleccionados por similitud. Para cada afirmación aporta una cita textual con su identificador. El servidor comprueba que la cita aparezca en ese fragmento y toma el número de página de los metadatos almacenados. La página se numera desde 1 según el orden físico del PDF.
+Cada fragmento conserva el identificador, el nombre del archivo y la posición de la página. Gemini recibe la pregunta y los fragmentos seleccionados por similitud. Las consultas de resumen incluyen los fragmentos de todo el documento cuando caben en el contexto y una muestra de distintas secciones cuando es más extenso. Para cada afirmación Gemini aporta una cita textual con su identificador. El servidor comprueba cada afirmación por separado, conserva las citas verificadas y toma el número de página de los metadatos almacenados. La página se numera desde 1 según el orden físico del PDF.
 
 ## Instalación local
 

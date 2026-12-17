@@ -11,7 +11,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.core.config import Settings
 from app.main import create_app
-from app.services.rag_engine import GeminiEmbeddings, GroundedAnswer, NO_EVIDENCE
+from app.services.rag_engine import GeminiEmbeddings, GroundedAnswer, UNVERIFIED_EVIDENCE
 
 
 def make_pdf(*page_texts: str | None, encrypted: bool = False) -> bytes:
@@ -100,7 +100,9 @@ def test_scoped_chat_uses_real_page_numbers_after_blank_pages(rag):
 
     def respond(messages):
         context = json.loads(messages[1].content)
-        assert context["fragmentos"] == [{"id": 1, "text": "The project starts in May."}]
+        assert context["fragmentos"] == [
+            {"id": 1, "archivo": "proyecto.pdf", "pagina": 2, "text": "The project starts in May."}
+        ]
         return GroundedAnswer(statements=[{
             "text": "El proyecto empieza en mayo.",
             "evidence": [{"source_id": 1, "quote": "starts in May"}],
@@ -126,7 +128,61 @@ def test_unverified_citations_trigger_abstention(rag, source_id, quote):
         "evidence": [{"source_id": source_id, "quote": quote}],
     }])
     result = client.post("/chat", json={"question": "¿Cuándo empieza?"})
-    assert result.json() == {"answer": NO_EVIDENCE, "citations": []}
+    assert result.json() == {"answer": UNVERIFIED_EVIDENCE, "citations": []}
+    assert engine.chat_model.invoke.call_count == 2
+
+
+def test_summary_reads_the_whole_scoped_document_when_it_fits(rag):
+    client, engine = rag
+    pdf = make_pdf(*(f"Section {number} describes the ticket system." for number in range(1, 13)))
+    document_id = upload(client, pdf).json()["document"]["id"]
+    assert upload(client, make_pdf("Unrelated project"), "otro.pdf").status_code == 201
+
+    def respond(messages):
+        context = json.loads(messages[1].content)["fragmentos"]
+        assert [fragment["pagina"] for fragment in context] == list(range(1, 13))
+        assert all(fragment["archivo"] == "proyecto.pdf" for fragment in context)
+        return GroundedAnswer(statements=[{
+            "text": "El documento describe un sistema de entradas.",
+            "evidence": [{"source_id": 12, "quote": "Section 12 describes the ticket system."}],
+        }])
+
+    engine.chat_model.invoke.side_effect = respond
+    result = client.post("/chat", json={"question": "podrias darme un resumen?", "document_id": document_id})
+    assert result.status_code == 200
+    assert result.json()["citations"][0]["page"] == 12
+    engine.embeddings.embed_query.assert_not_called()
+
+
+def test_valid_statements_survive_other_invalid_citations(rag):
+    client, engine = rag
+    assert upload(client, make_pdf("The project starts in May.")).status_code == 201
+    engine.chat_model.invoke.return_value = GroundedAnswer(statements=[
+        {"text": "El proyecto comienza en mayo.", "evidence": [{"source_id": 1, "quote": "starts in May"}]},
+        {"text": "El proyecto termina en julio.", "evidence": [{"source_id": 1, "quote": "ends in July"}]},
+    ])
+    result = client.post("/chat", json={"question": "¿Qué fechas indica?"}).json()
+    assert result["answer"] == "El proyecto comienza en mayo. [1]"
+    assert len(result["citations"]) == 1
+    engine.chat_model.invoke.assert_called_once()
+
+
+def test_retries_a_response_with_unverifiable_quotes(rag):
+    client, engine = rag
+    assert upload(client, make_pdf("The project starts in May.")).status_code == 201
+    engine.chat_model.invoke.side_effect = [
+        GroundedAnswer(statements=[{
+            "text": "El proyecto comienza en mayo.",
+            "evidence": [{"source_id": 1, "quote": "comienza en mayo"}],
+        }]),
+        GroundedAnswer(statements=[{
+            "text": "El proyecto comienza en mayo.",
+            "evidence": [{"source_id": 1, "quote": "starts in May"}],
+        }]),
+    ]
+    result = client.post("/chat", json={"question": "¿Cuándo empieza?"}).json()
+    assert result["answer"] == "El proyecto comienza en mayo. [1]"
+    assert len(result["citations"]) == 1
 
 
 @pytest.mark.parametrize(
