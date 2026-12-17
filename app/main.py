@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import __version__
 from app.api.routes import router
 from app.api.ui import router as ui_router
 from app.core.config import PROJECT_ROOT, Settings
@@ -21,7 +22,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             engine.close()
 
-    application = FastAPI(title="Gemini PDF RAG Assistant", lifespan=lifespan)
+    application = FastAPI(title="Gemini PDF RAG Assistant", version=__version__, lifespan=lifespan)
     application.include_router(router)
     application.include_router(ui_router)
     application.mount("/static", StaticFiles(directory=PROJECT_ROOT / "app" / "static"), name="static")

@@ -5,3 +5,5 @@ chroma_db/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+build/
+dist/

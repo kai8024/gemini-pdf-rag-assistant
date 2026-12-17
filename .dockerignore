@@ -8,3 +8,5 @@ chroma_db/
 **/*.py[cod]
 .pytest_cache/
 tests/
+build/
+dist/

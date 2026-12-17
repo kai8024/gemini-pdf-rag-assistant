@@ -2,6 +2,17 @@
 
 Aplicación web para consultar documentos PDF en lenguaje natural y abrir la página exacta que respalda cada respuesta. Usa FastAPI, LangChain, la API de Gemini y ChromaDB local. La interfaz combina HTML, Jinja, Tailwind CSS vía CDN y HTMX.
 
+## Ejecutable para Windows
+
+La versión para Windows de 64 bits incluye Python y las dependencias de la aplicación. [Descargar la última versión](https://github.com/kai8024/gemini-pdf-rag-assistant/releases/latest)
+
+1. Descarga y extrae el archivo ZIP completo.
+2. Abre `GeminiPDF.exe` en la carpeta extraída.
+3. La primera vez, introduce tu clave de Google AI Studio en la consola. Después se abrirá el chat en tu navegador.
+4. Para detener el servidor, presiona Ctrl+C en la consola.
+
+La configuración y los PDF indexados se guardan en `%LOCALAPPDATA%\GeminiPDF`. Puedes usar `RAG_DATA_DIR` para elegir otro directorio. El ejecutable selecciona un puerto local libre y requiere acceso a Internet para comunicarse con Gemini y cargar los CDN de la interfaz.
+
 ## Características
 
 - Carga y validación de PDF con indicador de progreso y una biblioteca de documentos indexados.
@@ -61,11 +72,11 @@ test -f .env || cp .env.example .env
 | Variable | Uso |
 | --- | --- |
 | `GOOGLE_API_KEY` | Clave que utiliza el servidor para indexar y responder con Gemini. |
-| `GEMINI_MODEL` | Modelo de generación. El ejemplo conserva `gemini-2.5-flash`. |
+| `GEMINI_MODEL` | Modelo de generación. El valor predeterminado es `gemini-3.5-flash-lite`. |
 | `GEMINI_EMBEDDING_MODEL` | Modelo de embeddings. El valor predeterminado es `models/gemini-embedding-2`. |
 | `RAG_DATA_DIR` | Directorio que contiene `uploads/` y `chroma_db/`. Por defecto se usa la raíz del proyecto. |
 
-Google retiró `text-embedding-004` y recomienda `gemini-embedding-2`, que ofrece cuota gratuita para texto. Las solicitudes a `gemini-2.5-flash` se redirigen a `gemini-3.5-flash-lite`. Puedes configurar el identificador nuevo directamente en `GEMINI_MODEL`. Cada modelo de embeddings usa su propia colección. Si lo cambias, vuelve a subir los PDF para indexarlos con el nuevo modelo. [Ciclo de vida de modelos](https://ai.google.dev/gemini-api/docs/deprecations) · [Precios de Gemini Embedding 2](https://ai.google.dev/gemini-api/docs/pricing#gemini-embedding-2)
+Google retiró `text-embedding-004` y recomienda `gemini-embedding-2`, que ofrece cuota gratuita para texto. La aplicación utiliza `gemini-3.5-flash-lite` porque las cuentas nuevas pueden recibir un error con el identificador anterior `gemini-2.5-flash`. Cada modelo de embeddings usa su propia colección. Si lo cambias, vuelve a subir los PDF para indexarlos con el nuevo modelo. [Ciclo de vida de modelos](https://ai.google.dev/gemini-api/docs/deprecations) · [Precios de Gemini Embedding 2](https://ai.google.dev/gemini-api/docs/pricing#gemini-embedding-2)
 
 ### Inicio
 
@@ -111,6 +122,18 @@ curl -H "Content-Type: application/json" \
 ```
 
 Las pruebas generan PDF pequeños, usan un índice Chroma temporal y simulan Gemini sin consumir cuota.
+
+## Construir el ejecutable
+
+Desde Windows de 64 bits, con el entorno virtual del proyecto:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm windows.spec
+.\.venv\Scripts\python.exe -m zipfile -c dist/GeminiPDF-v1.0.0-windows-x64.zip dist/GeminiPDF
+```
+
+La distribución queda en `dist/GeminiPDF/`. Conserva la carpeta `_internal/` junto al ejecutable. Para generar el archivo de descarga, empaqueta la carpeta completa. Los datos de usuario se crean al ejecutar la aplicación.
 
 ## Docker y Render
 
